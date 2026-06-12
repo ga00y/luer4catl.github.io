@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 500px;
+            margin: 0;
+            padding: 20px;
+            background: #f5f6f8;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        h2 {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+            color: #1f2f3a;
+        }
+        .sub {
+            color: #6c7a8a;
+            font-size: 13px;
+            margin-bottom: 24px;
+            border-left: 3px solid #1e6fff;
+            padding-left: 12px;
+        }
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 1px solid #d0d5dd;
+            border-radius: 12px;
+            box-sizing: border-box;
+            transition: all 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #1e6fff;
+            box-shadow: 0 0 0 3px rgba(30,111,255,0.1);
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 16px;
+            background: #1e6fff;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0a5ad9;
+        }
+        .result {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f0f9ff;
+            border-radius: 12px;
+            border-left: 4px solid #1e6fff;
+        }
+        .result h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #1e6fff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .result .number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #1e6fff;
+            margin: 8px 0;
+        }
+        .result .detail {
+            font-size: 13px;
+            color: #4a5a6e;
+            line-height: 1.5;
+        }
+        .range-note {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #9aa6b5;
+            text-align: center;
+            border-top: 1px solid #eef2f6;
+            padding-top: 16px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📊 职代会人数测算工具</h2>
+    <div class="sub">根据企业职工总人数，测算职代会应配置的代表人数</div>
+
+    <input type="number" id="employeeCount" placeholder="请输入企业职工总人数" value="500">
+
+    <button onclick="calculate()">测算职代会人数</button>
+
+    <div id="result" class="result">
+        <h3>测算结果</h3>
+        <div class="number" id="delegateCount">—</div>
+        <div class="detail" id="detailDesc">请输入企业人数后点击测算</div>
+    </div>
+    <div class="range-note">
+        ⚡ 测算规则参考：100-200人按15%-25%（≥30人）<br>
+        200-500人按10%-15% | 500-1000人按7%-10%<br>
+        1000-5000人按5%-7% | 5000人以上按3%-5%
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        // 获取输入值
+        let employeeCount = document.getElementById('employeeCount').value;
+
+        // 输入验证
+        if (employeeCount === '' || employeeCount === null) {
+            alert('请输入企业职工总人数');
+            return;
+        }
+
+        let employees = parseInt(employeeCount);
+        if (isNaN(employees) || employees < 0) {
+            alert('请输入有效的数字');
+            return;
+        }
+
+        // 分段规则定义（下限比例~上限比例）
+        let minPercent = 0, maxPercent = 0;
+        let ruleDesc = '';
+
+        if (employees >= 100 && employees < 200) {
+            minPercent = 15;
+            maxPercent = 25;
+            ruleDesc = `100-200人区间，按15%-25%计算`;
+        }
+        else if (employees >= 200 && employees < 500) {
+            minPercent = 10;
+            maxPercent = 15;
+            ruleDesc = `200-500人区间，按10%-15%计算`;
+        }
+        else if (employees >= 500 && employees < 1000) {
+            minPercent = 7;
+            maxPercent = 10;
+            ruleDesc = `500-1000人区间，按7%-10%计算`;
+        }
+        else if (employees >= 1000 && employees < 5000) {
+            minPercent = 5;
+            maxPercent = 7;
+            ruleDesc = `1000-5000人区间，按5%-7%计算`;
+        }
+        else if (employees >= 5000) {
+            minPercent = 3;
+            maxPercent = 5;
+            ruleDesc = `5000人以上，按3%-5%计算`;
+        }
+        else if (employees > 0 && employees < 100) {
+            // 100人以下的情况
+            let fixedMin = 30;
+            ruleDesc = `100人以下，按规定最少不少于30人`;
+            document.getElementById('delegateCount').innerHTML = `至少 ${fixedMin} 人`;
+            document.getElementById('detailDesc').innerHTML = `根据规定，职工人数不足100人的，职工代表人数不少于30人。`;
+            return;
+        }
+        else {
+            document.getElementById('delegateCount').innerHTML = `待确认`;
+            document.getElementById('detailDesc').innerHTML = `请输入有效的企业人数（不少于1人）。`;
+            return;
+        }
+
+        // 计算区间（最小值~最大值），向下取整
+        let minDelegates = Math.floor(employees * minPercent / 100);
+        let maxDelegates = Math.floor(employees * maxPercent / 100);
+
+        // 特殊处理：100-200人区间最低不少于30人
+        if (employees >= 100 && employees < 200) {
+            if (minDelegates < 30) {
+                minDelegates = 30;
+            }
+            if (maxDelegates < 30) {
+                maxDelegates = 30;
+            }
+            ruleDesc = `100-200人区间，按15%-25%计算（最低不少于30人）`;
+        }
+
+        // 计算建议值（取区间中间值附近）
+        let suggested = Math.floor((minDelegates + maxDelegates) / 2);
+        if (suggested < minDelegates) suggested = minDelegates;
+        if (suggested > maxDelegates) suggested = maxDelegates;
+
+        // 显示结果
+        document.getElementById('delegateCount').innerHTML = `${minDelegates} ~ ${maxDelegates} 人`;
+        document.getElementById('detailDesc').innerHTML = `企业职工总数：${employees.toLocaleString()} 人<br>
+                                                           测算规则：${ruleDesc}<br>
+                                                           建议配置人数：${minDelegates} ~ ${maxDelegates} 人`;
+    }
+
+    // 页面加载时自动执行一次
+    window.onload = function() {
+        calculate();
+    };
+</script>
+</body>
+</html>
